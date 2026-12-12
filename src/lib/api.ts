@@ -1,5 +1,5 @@
 import { accessToken } from '../auth/keycloak'
-import type { CreatedOmniRouteKey, Department, OmniRouteKey, OmniRouteKeyInput, OmniRouteModel, Project, User, UserInput } from '../types'
+import type { CreatedOmniRouteKey, Department, IntegrationConnection, IntegrationSession, OmniRouteKey, OmniRouteKeyInput, OmniRouteModel, Project, User, UserInput } from '../types'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
@@ -16,7 +16,12 @@ const reasons: Record<string, string> = {
   'Project name already exists.': 'Tên dự án đã tồn tại.',
   'Department still has users.': 'Phòng ban vẫn còn nhân sự nên chưa thể xóa.',
   'Key not found.': 'Key không còn tồn tại. Vui lòng tải lại danh sách.',
-  'External service request failed.': 'Không kết nối được OmniRoute. Vui lòng thử lại sau.',
+  'External service request failed.': 'Không kết nối được dịch vụ bên ngoài. Vui lòng thử lại sau.',
+  'Nango is not configured.': 'Chưa cấu hình dịch vụ tích hợp. Vui lòng liên hệ quản trị viên.',
+  'Integration connection not found.': 'Kết nối không còn tồn tại hoặc bạn chưa có quyền truy cập.',
+  'Invalid Nango connection list.': 'Dịch vụ tích hợp trả về danh sách kết nối không hợp lệ.',
+  'Invalid Nango connect link.': 'Dịch vụ tích hợp trả về liên kết cấp quyền không hợp lệ.',
+  'Nango request failed.': 'Không kết nối được dịch vụ tích hợp. Vui lòng thử lại sau.',
   'OmniRoute returned an invalid API key.': 'OmniRoute trả về key không hợp lệ. Vui lòng thử lại sau.',
   'OmniRoute returned an invalid model list.': 'OmniRoute trả về danh sách model không hợp lệ. Vui lòng thử lại sau.',
 }
@@ -74,6 +79,18 @@ function collection<T, Input>(path: string) {
 }
 
 export const api = {
+  integrations: {
+    connections: (signal?: AbortSignal) => list<IntegrationConnection>('/integrations/me/connections', signal),
+    connect: () => request<IntegrationSession>('/integrations/me/connect-session', { method: 'POST', cache: 'no-store' }),
+    reconnect: (connection: IntegrationConnection) => request<IntegrationSession>('/integrations/me/reconnect-session', {
+      method: 'POST',
+      body: JSON.stringify({ integrationId: connection.integrationId, connectionId: connection.connectionId }),
+      cache: 'no-store',
+    }),
+    disconnect: (connection: IntegrationConnection) => request<void>(`/integrations/me/connections?${new URLSearchParams({
+      integrationId: connection.integrationId, connectionId: connection.connectionId,
+    })}`, { method: 'DELETE' }),
+  },
   omniRoute: {
     models: (signal?: AbortSignal) => request<OmniRouteModel[]>('/omniroute/models', { signal }),
     keys: (signal?: AbortSignal) => list<OmniRouteKey>('/omniroute/me/keys', signal),

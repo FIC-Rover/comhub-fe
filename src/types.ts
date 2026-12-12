@@ -17,7 +17,20 @@ export interface User {
 export type UserInput = Pick<User, 'fullName' | 'email'> & {
   departmentId?: number
 }
-export type View = 'overview' | 'users' | 'departments' | 'projects' | 'api-keys'
+export type View = 'overview' | 'users' | 'departments' | 'projects' | 'api-keys' | 'integrations'
+
+export interface IntegrationConnection {
+  connectionId: string
+  integrationId: string
+  provider: string
+  createdAt: string | null
+  needsReconnect: boolean
+}
+
+export interface IntegrationSession {
+  sessionToken: string
+  connectUrl: string
+}
 
 export interface OmniRouteModel {
   provider: string
