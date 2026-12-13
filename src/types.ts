@@ -17,7 +17,7 @@ export interface User {
 export type UserInput = Pick<User, 'fullName' | 'email'> & {
   departmentId?: number
 }
-export type View = 'overview' | 'users' | 'departments' | 'projects' | 'api-keys' | 'integrations'
+export type View = 'overview' | 'users' | 'departments' | 'projects' | 'api-keys' | 'integrations' | 'workflows'
 
 export interface IntegrationConnection {
   connectionId: string
@@ -25,6 +25,11 @@ export interface IntegrationConnection {
   provider: string
   createdAt: string | null
   needsReconnect: boolean
+}
+
+export interface WorkflowReply {
+  answer: string
+  workflowId?: string | null
 }
 
 export interface IntegrationSession {

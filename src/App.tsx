@@ -8,6 +8,7 @@ import { OverviewPage } from './features/OverviewPage'
 import { UsersPage } from './features/UsersPage'
 import { ApiKeysPage } from './features/ApiKeysPage'
 import { IntegrationsPage } from './features/IntegrationsPage'
+import { WorkflowsPage } from './features/WorkflowsPage'
 import { useResource } from './hooks/useResource'
 import { loadWorkspace } from './lib/api'
 import type { View } from './types'
@@ -23,6 +24,7 @@ const navigation: {
   { id: 'projects', label: 'Dự án', icon: 'folder' },
   { id: 'api-keys', label: 'API Key', icon: 'key' },
   { id: 'integrations', label: 'Integration', icon: 'link' },
+  { id: 'workflows', label: 'Workflow', icon: 'folder' },
 ]
 
 function currentView(): View {
@@ -145,7 +147,7 @@ export default function App() {
       >
         <div className="content-meta">
           <span><span className="dot" />{`WORKSPACE / ${current.label.toLocaleUpperCase('vi-VN')}`}</span>
-          {view !== 'api-keys' && view !== 'integrations' && <button
+          {view !== 'api-keys' && view !== 'integrations' && view !== 'workflows' && <button
             className="text-button refresh-button"
             disabled={loading}
             onClick={refresh}
@@ -158,7 +160,7 @@ export default function App() {
             {loading ? 'Đang cập nhật' : 'Làm mới'}
           </button>}
         </div>
-        {view === 'api-keys' ? <ApiKeysPage onChange={setToast} /> : view === 'integrations' ? <IntegrationsPage onChange={setToast} /> : error ? <section className="panel connection-error">
+        {view === 'api-keys' ? <ApiKeysPage onChange={setToast} /> : view === 'integrations' ? <IntegrationsPage onChange={setToast} /> : view === 'workflows' ? <WorkflowsPage /> : error ? <section className="panel connection-error">
           <ErrorNotice message={error} retry={refresh} />
           <p>Kiểm tra kết nối rồi tải lại để tiếp tục quản lý nguồn lực.</p>
         </section> : !data ? <Loading /> : <div aria-busy={loading}>
