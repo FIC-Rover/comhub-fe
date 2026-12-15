@@ -1,5 +1,5 @@
 import { accessToken } from '../auth/keycloak'
-import type { CreatedOmniRouteKey, Department, IntegrationConnection, IntegrationSession, OmniRouteKey, OmniRouteKeyInput, OmniRouteModel, Project, User, UserInput, WorkflowReply } from '../types'
+import type { CreatedOmniRouteKey, Department, IntegrationConnection, IntegrationSession, OmniRouteKey, OmniRouteKeyInput, OmniRouteModel, Project, User, UserInput } from '../types'
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
@@ -17,9 +17,6 @@ const reasons: Record<string, string> = {
   'Department still has users.': 'Phòng ban vẫn còn nhân sự nên chưa thể xóa.',
   'Key not found.': 'Key không còn tồn tại. Vui lòng tải lại danh sách.',
   'External service request failed.': 'Không kết nối được dịch vụ bên ngoài. Vui lòng thử lại sau.',
-  'Workflow agent is not configured.': 'Chưa cấu hình dịch vụ Workflow.',
-  'Could not confirm workflow creation. Check n8n before retrying.': 'Chưa xác nhận được kết quả. Hãy kiểm tra n8n trước khi gửi lại.',
-  'Reconnect the integration before using this workflow.': 'Hãy kết nối lại tài khoản trong tab Integration.',
   'Nango is not configured.': 'Chưa cấu hình dịch vụ tích hợp. Vui lòng liên hệ quản trị viên.',
   'Integration connection not found.': 'Kết nối không còn tồn tại hoặc bạn chưa có quyền truy cập.',
   'Invalid Nango connection list.': 'Dịch vụ tích hợp trả về danh sách kết nối không hợp lệ.',
@@ -82,12 +79,6 @@ function collection<T, Input>(path: string) {
 }
 
 export const api = {
-  workflows: {
-    chat: (message: string, accounts: IntegrationConnection[]) => request<WorkflowReply>('/workflows/chat', {
-      method: 'POST',
-      body: JSON.stringify({ message, connections: accounts.map(({ integrationId, connectionId }) => ({ integrationId, connectionId })) }),
-    }),
-  },
   integrations: {
     connections: (signal?: AbortSignal) => list<IntegrationConnection>('/integrations/me/connections', signal),
     connect: () => request<IntegrationSession>('/integrations/me/connect-session', { method: 'POST', cache: 'no-store' }),
