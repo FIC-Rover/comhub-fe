@@ -1,6 +1,7 @@
 import { canDiscover, canRead, grantStatus, sourceLink } from './model'
-import type { PersonalAgent, ResourceInput, Workspace } from './model'
+import type { Person, PersonalAgent, ResourceInput, Workspace } from './model'
 import { integrations, seed } from './seed'
+import { supabase } from '../auth'
 
 export type WorkspaceCommand =
   | { type: 'save-resource'; id?: string; resource: ResourceInput }
@@ -14,32 +15,22 @@ export type WorkspaceCommand =
   | { type: 'disconnect-integration'; integrationId: string }
 
 interface WorkspaceRepository {
-  load(): Promise<Workspace>
-  dispatch(actorId: string, command: WorkspaceCommand): Promise<Workspace>
+  load(person: Person): Promise<Workspace>
+  dispatch(person: Person, command: WorkspaceCommand): Promise<Workspace>
 }
 
 const storageKey = 'comhub.workspace.v2'
-const sessionKey = 'comhub.demo-session'
 
-export const sessionRepository = {
-  async current(): Promise<string | null> {
-    const id = sessionStorage.getItem(sessionKey)
-    return seed.people.some((person) => person.id === id) ? id : null
-  },
-  async signIn(email: string): Promise<string> {
-    const person = seed.people.find((item) => item.email === email.trim().toLowerCase())
-    if (!person) throw new Error('Use one of the listed demo accounts or a demo work email from People.')
-    sessionStorage.setItem(sessionKey, person.id)
-    return person.id
-  },
-  async signOut(): Promise<void> {
-    sessionStorage.removeItem(sessionKey)
-  },
+async function requireSession(person: Person) {
+  const result = await supabase?.auth.getSession()
+  if (result?.data.session?.user.id !== person.id) throw new Error('Sign in to open ComHub.')
 }
 
-function readWorkspace(): Workspace {
-  const saved = localStorage.getItem(storageKey)
-  return saved ? JSON.parse(saved) as Workspace : structuredClone(seed)
+function readWorkspace(person: Person): Workspace {
+  const saved = localStorage.getItem(`${storageKey}.${person.id}`) ?? localStorage.getItem(storageKey)
+  const workspace = saved ? JSON.parse(saved) as Workspace : structuredClone(seed)
+  workspace.people = [...workspace.people.filter((member) => member.id !== person.id), person]
+  return workspace
 }
 
 function addGrant(workspace: Workspace, principalId: string, resourceId: string, expiresAt?: string) {
@@ -156,15 +147,15 @@ function applyCommand(workspace: Workspace, actorId: string, command: WorkspaceC
 
 // Replace this adapter with authenticated API calls when the backend is ready.
 export const repository: WorkspaceRepository = {
-  async load() {
-    if (!(await sessionRepository.current())) throw new Error('Sign in to open ComHub.')
-    return readWorkspace()
+  async load(person) {
+    await requireSession(person)
+    return readWorkspace(person)
   },
-  async dispatch(actorId, command) {
-    if (await sessionRepository.current() !== actorId) throw new Error('Your demo session has ended.')
-    const workspace = readWorkspace()
-    applyCommand(workspace, actorId, command)
-    localStorage.setItem(storageKey, JSON.stringify(workspace))
+  async dispatch(person, command) {
+    await requireSession(person)
+    const workspace = readWorkspace(person)
+    applyCommand(workspace, person.id, command)
+    localStorage.setItem(`${storageKey}.${person.id}`, JSON.stringify(workspace))
     return workspace
   },
 }

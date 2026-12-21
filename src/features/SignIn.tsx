@@ -1,27 +1,24 @@
-import { ArrowRight, FlaskConical } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
-import type { FormEvent } from 'react'
 import { FormError } from '../ui'
 
-const accounts = [
-  { email: 'ava.nguyen@example.com', initials: 'AN', name: 'Ava Nguyen', role: 'Workspace member' },
-  { email: 'alex.morgan@example.com', initials: 'AM', name: 'Alex Morgan', role: 'Workspace admin' },
-]
+type SignInProps = {
+  message?: string
+  signIn?: () => Promise<void>
+  signOut?: () => Promise<void>
+}
 
-export function SignIn({ signIn }: { signIn: (email: string) => Promise<void> }) {
-  const [email, setEmail] = useState('')
+export function SignIn({ message, signIn, signOut }: SignInProps) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submit(action: () => Promise<void>) {
     setBusy(true)
     setError('')
     try {
-      await signIn(email)
+      await action()
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'Unable to sign in.')
-    } finally {
+      setError(problem instanceof Error ? problem.message : 'Unable to continue. Try again.')
       setBusy(false)
     }
   }
@@ -30,19 +27,16 @@ export function SignIn({ signIn }: { signIn: (email: string) => Promise<void> })
     <div className="sign-in-content">
       <div className="brand"><img src="/favicon.svg" alt="" width="38" height="38" /><span>ComHub</span></div>
       <div className="sign-in-form">
-        <span className="demo-label"><FlaskConical size={15} aria-hidden /> Demo workspace</span>
         <h1>Sign in to ComHub</h1>
-        <p>Open your company resources and manage what your personal agent can read.</p>
-        <form className="form" onSubmit={submit}>
-          <label>Work email<input type="email" placeholder="name@example.com" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
-          <FormError message={error} />
-          <button className="button primary" disabled={busy}>Sign in <ArrowRight size={17} /></button>
-        </form>
-        <div className="demo-accounts">
-          <p>Choose a demo account to fill in its email.</p>
-          {accounts.map((account) => <button type="button" key={account.email} onClick={() => { setEmail(account.email); setError('') }} aria-pressed={email === account.email}>
-            <span className="avatar">{account.initials}</span><span><strong>{account.name}</strong><small>{account.role}</small></span><ArrowRight size={16} aria-hidden />
-          </button>)}
+        <p>Use your Google account to open your workspace.</p>
+        <div className="form">
+          <FormError message={error || message || ''} />
+          {signIn && <button type="button" className="button primary" disabled={busy} onClick={() => void submit(signIn)}>
+            {busy ? 'Opening Google…' : 'Continue with Google'} <ArrowRight size={17} aria-hidden />
+          </button>}
+          {signOut && <button type="button" className="button primary" disabled={busy} onClick={() => void submit(signOut)}>
+            {busy ? 'Signing out…' : 'Sign out'}
+          </button>}
         </div>
       </div>
     </div>

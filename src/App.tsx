@@ -1,8 +1,10 @@
+import type { Session } from '@supabase/supabase-js'
 import { Bot, ChevronDown, ChevronRight, CircleAlert, CircleCheck, FlaskConical, LayoutGrid, LibraryBig, LogOut, Menu, Plug, Search, Settings2, UsersRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { repository, sessionRepository } from './data/repository'
+import { loadAccount, loginRedirectError, supabase } from './auth'
+import { repository } from './data/repository'
 import type { RunCommand } from './data/repository'
 import type { Person, Workspace } from './data/model'
 import { Catalog, ResourceDetail } from './features/Catalog'
@@ -20,6 +22,7 @@ const navigation = [
   { to: '/integrations', label: 'Integrations', icon: Plug },
 ]
 const manage = { to: '/manage', label: 'Administration', icon: Settings2 }
+const returnPathKey = 'comhub.login-return-path'
 
 function Shell({ children, person, signOut }: { children: ReactNode; person: Person; signOut: () => void }) {
   const location = useLocation()
@@ -99,57 +102,99 @@ function Shell({ children, person, signOut }: { children: ReactNode; person: Per
 }
 
 export default function App() {
-  const [session, setSession] = useState<string | null>()
-  const [error, setError] = useState('')
+  const [session, setSession] = useState<Session | null>()
+  const [account, setAccount] = useState<{ id: string; person?: Person; error?: string }>()
+  const [redirectError, setRedirectError] = useState('')
+  const [signOutError, setSignOutError] = useState('')
   const navigate = useNavigate()
   const location = useLocation()
 
   useEffect(() => {
-    sessionRepository.current().then(setSession).catch(() => setError('ComHub could not open a demo session in this browser.'))
+    const listener = supabase?.auth.onAuthStateChange((event, nextSession) => {
+      setSession(nextSession)
+      if (event === 'INITIAL_SESSION' && !nextSession) setRedirectError(loginRedirectError())
+      if (event === 'SIGNED_OUT') setAccount(undefined)
+    })
+    return () => listener?.data.subscription.unsubscribe()
   }, [])
 
-  async function signIn(email: string) {
-    const id = await sessionRepository.signIn(email)
+  useEffect(() => {
+    if (!session) return
+    const controller = new AbortController()
+    const id = session.user.id
+    loadAccount(session, controller.signal).then((person) => {
+      if (!controller.signal.aborted) {
+        setAccount((current) => current?.person?.id === id && current.person.name === person.name &&
+          current.person.email === person.email && current.person.admin === person.admin ? current : { id, person })
+      }
+    }).catch((problem: unknown) => {
+      if (!controller.signal.aborted) {
+        const message = problem instanceof Error && !(problem instanceof TypeError)
+          ? problem.message : 'ComHub could not reach the server. Sign out and try again.'
+        setAccount({ id, error: message })
+      }
+    })
+    return () => controller.abort()
+  }, [session])
+
+  async function signIn() {
+    if (!supabase) return
     const next = location.state?.returnTo
-    setSession(id)
-    navigate(typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true })
+    sessionStorage.setItem(returnPathKey, typeof next === 'string' ? next : '/')
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/login`,
+        queryParams: { prompt: 'select_account' },
+      },
+    })
+    if (error) throw error
   }
 
   async function signOut() {
-    try {
-      await sessionRepository.signOut()
-      setSession(null)
-      navigate('/login', { replace: true })
-    } catch {
-      setError('ComHub could not clear the demo session. Check your browser storage settings.')
-    }
+    const result = await supabase?.auth.signOut({ scope: 'local' })
+    if (result?.error) throw result.error
+    sessionStorage.removeItem(returnPathKey)
+    setRedirectError('')
+    setSignOutError('')
+    navigate('/login', { replace: true })
   }
 
-  if (error || session === undefined) return <div className="loading" role="status">{error || 'Opening ComHub…'}</div>
+  if (!supabase) return <SignIn message="Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to enable Google sign-in." />
+  if (session === undefined) return <div className="loading" role="status">Opening ComHub…</div>
   if (!session) {
-    if (location.pathname === '/login') return <SignIn signIn={signIn} />
-    return <Navigate to="/login" replace state={{ returnTo: location.pathname + location.search }} />
+    if (location.pathname === '/login') return <SignIn key="google" message={redirectError} signIn={signIn} />
+    return <Navigate to="/login" replace state={{ returnTo: location.pathname + location.search + location.hash }} />
   }
-  if (location.pathname === '/login') return <Navigate to="/" replace />
+  if (account?.id !== session.user.id) return <div className="loading" role="status">Opening ComHub…</div>
+  if (!account.person) return <SignIn key="account" message={account.error} signOut={signOut} />
+  if (location.pathname === '/login') {
+    const next = sessionStorage.getItem(returnPathKey)
+    const validPath = next !== null && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && next !== '/login'
+    return <Navigate to={validPath ? next : '/'} replace />
+  }
 
-  return <WorkspaceApp key={session} personId={session} signOut={() => void signOut()} />
+  return <WorkspaceApp key={account.id} person={account.person} signOutError={signOutError} signOut={() => {
+    void signOut().catch(() => setSignOutError('ComHub could not sign you out. Try again.'))
+  }} />
 }
 
-function WorkspaceApp({ personId, signOut }: { personId: string; signOut: () => void }) {
+function WorkspaceApp({ person, signOut, signOutError }: { person: Person; signOut: () => void; signOutError: string }) {
   const [workspace, setWorkspace] = useState<Workspace>()
   const [loadError, setLoadError] = useState('')
   const [notice, setNotice] = useState<{ message: string; error?: boolean }>()
   const location = useLocation()
 
   useEffect(() => {
+    sessionStorage.removeItem(returnPathKey)
     let active = true
-    repository.load().then((data) => {
+    repository.load(person).then((data) => {
       if (active) setWorkspace(data)
     }).catch(() => {
       if (active) setLoadError('ComHub could not read the demo workspace in this browser.')
     })
     return () => { active = false }
-  }, [])
+  }, [person])
 
   useEffect(() => {
     if (!notice) return
@@ -161,12 +206,11 @@ function WorkspaceApp({ personId, signOut }: { personId: string; signOut: () => 
     window.scrollTo(0, 0)
   }, [location.pathname])
 
-  const person = workspace?.people.find((member) => member.id === personId)
-  if (!workspace || !person) return <div className="loading" role="status">{loadError || 'Loading workspace…'}</div>
+  if (!workspace) return <div className="loading" role="status">{loadError || 'Loading workspace…'}</div>
 
   const run: RunCommand = async (command, success) => {
     try {
-      setWorkspace(await repository.dispatch(person.id, command))
+      setWorkspace(await repository.dispatch(person, command))
       if (success) setNotice({ message: success })
     } catch (problem) {
       setNotice({ message: problem instanceof Error ? problem.message : 'Unable to save this change.', error: true })
@@ -175,6 +219,7 @@ function WorkspaceApp({ personId, signOut }: { personId: string; signOut: () => 
   }
 
   return <Shell person={person} signOut={signOut}>
+    {signOutError && <p role="alert">{signOutError}</p>}
     <Routes>
       <Route path="/" element={<Overview workspace={workspace} person={person} />} />
       <Route path="/resources" element={<Catalog workspace={workspace} person={person} />} />

@@ -281,13 +281,6 @@ h2 { font-size: 17px; line-height: 1.25; letter-spacing: -.025em; font-weight: 7
 .sign-in-form h1 { margin: 9px 0 8px; font-size: clamp(28px, 4vw, 39px); letter-spacing: -.055em; line-height: 1.15; }
 .sign-in-form > p { color: var(--muted); margin-bottom: 20px; }
 .sign-in-form .primary { justify-content: space-between; }
-.demo-label { display: inline-flex; width: fit-content; align-items: center; gap: 5px; border-radius: 20px; background: #e7f2e6; color: #2e6348; padding: 3px 8px; font-size: 12px; font-weight: 650; }
-.demo-accounts { margin-top: 19px; }
-.demo-accounts p { margin-bottom: 7px; color: var(--muted); font-size: 12px; }
-.demo-accounts button { display: flex; align-items: center; width: 100%; margin-top: 6px; gap: 9px; padding: 6px 8px; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; }
-.demo-accounts button > span:nth-child(2) { flex: 1; }
-.demo-accounts button:hover, .demo-accounts button[aria-pressed="true"] { background: #edf4eb; border-color: #c8dac9; }
-.demo-accounts small { display: block; }
 .sign-in-art { margin: 11px 11px 11px 0; border-radius: 15px; background: #0a2c23 url('/workspace-cover.webp') 69% center / cover no-repeat; }
 
 @media (max-width: 650px) {
