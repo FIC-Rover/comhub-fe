@@ -1,199 +1,196 @@
-import { canManage, keycloak, logout } from './auth/keycloak'
-import { useEffect, useState } from 'react'
-import { Icon } from './components/Icon'
-import type { IconName } from './components/Icon'
-import { ErrorNotice, Loading } from './components/ui'
-import { DirectoryPage } from './features/DirectoryPage'
-import { OverviewPage } from './features/OverviewPage'
-import { UsersPage } from './features/UsersPage'
-import { ApiKeysPage } from './features/ApiKeysPage'
-import { IntegrationsPage } from './features/IntegrationsPage'
-import { useResource } from './hooks/useResource'
-import { loadWorkspace } from './lib/api'
-import type { View } from './types'
+import { Bot, ChevronDown, ChevronRight, CircleAlert, CircleCheck, FlaskConical, LayoutGrid, LibraryBig, LogOut, Menu, Plug, Search, Settings2, UsersRound, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { repository, sessionRepository } from './data/repository'
+import type { RunCommand } from './data/repository'
+import type { Person, Workspace } from './data/model'
+import { Catalog, ResourceDetail } from './features/Catalog'
+import { Manage } from './features/Manage'
+import { Directory, Overview } from './features/Workspace'
+import { Integrations, MyAgent } from './features/Personal'
+import { SignIn } from './features/SignIn'
+import { Empty } from './ui'
 
-const navigation: {
-  id: View
-  label: string
-  icon: IconName
-}[] = [
-  { id: 'overview', label: 'Tổng quan', icon: 'grid' },
-  { id: 'users', label: 'Nhân sự', icon: 'users' },
-  { id: 'departments', label: 'Phòng ban', icon: 'building' },
-  { id: 'projects', label: 'Dự án', icon: 'folder' },
-  { id: 'api-keys', label: 'API Key', icon: 'key' },
-  { id: 'integrations', label: 'Integration', icon: 'link' },
+const navigation = [
+  { to: '/', label: 'Home', icon: LayoutGrid },
+  { to: '/resources', label: 'My Resources', icon: LibraryBig },
+  { to: '/people', label: 'People', icon: UsersRound },
+  { to: '/agent', label: 'My Agent', icon: Bot },
+  { to: '/integrations', label: 'Integrations', icon: Plug },
 ]
+const manage = { to: '/manage', label: 'Administration', icon: Settings2 }
 
-function currentView(): View {
-  return navigation.find((item) => item.id === window.location.hash.slice(1))?.id || 'overview'
-}
-export default function App() {
-  const [view, setView] = useState<View>(currentView)
-  const { data, loading, error, refresh } = useResource(loadWorkspace)
-  const [toast, setToast] = useState('')
+function Shell({ children, person, signOut }: { children: ReactNode; person: Person; signOut: () => void }) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const search = useRef<HTMLInputElement>(null)
+  const profile = useRef<HTMLDetailsElement>(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const page = [...navigation, manage].find((item) => item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to))
+  const subpage = location.pathname.startsWith('/resources/')
+
   useEffect(() => {
-    const onHashChange = () => {
-      setView(currentView())
-      window.scrollTo({ top: 0 })
-      document.getElementById('main-content')?.focus({ preventScroll: true })
+    function keydown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+        event.preventDefault()
+        search.current?.focus()
+      }
+      if (event.key === 'Escape') {
+        setMobileOpen(false)
+        if (profile.current) profile.current.open = false
+      }
     }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
+    function closeProfile(event: PointerEvent) {
+      if (event.target instanceof Node && !profile.current?.contains(event.target) && profile.current) profile.current.open = false
+    }
+    window.addEventListener('keydown', keydown)
+    document.addEventListener('pointerdown', closeProfile)
+    return () => {
+      window.removeEventListener('keydown', keydown)
+      document.removeEventListener('pointerdown', closeProfile)
+    }
   }, [])
-  useEffect(() => {
-    document.title = `${navigation.find((item) => item.id === view)?.label} · FIC Workspace`
-  }, [view])
-  useEffect(() => {
-    if (!toast)
-      return
-    const timer = window.setTimeout(() => setToast(''), 4500)
-    return () => window.clearTimeout(timer)
-  }, [toast])
-  function navigate(next: View) {
-    window.location.hash = next
+
+  function searchCatalog(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = search.current?.value.trim()
+    navigate(query ? `/resources?q=${encodeURIComponent(query)}` : '/resources')
+    search.current?.blur()
+    setMobileOpen(false)
   }
 
-  function changed(message: string) {
-    setToast(message)
-    refresh()
-  }
-  const current = navigation.find((item) => item.id === view)!
   return <div className="app-shell">
-    <a
-      className="skip-link"
-      href="#main-content"
-      onClick={(event) => { event.preventDefault(); document.getElementById('main-content')?.focus() }}
-    >Đi đến nội dung</a>
-    <aside className="sidebar">
-      <a
-        className="brand"
-        href="#overview"
-        aria-label="FIC Workspace"
-      >
-        <span className="brand-mark">
-          <Icon name="leaf" size={25} />
-        </span>
-        <span>
-          fic
-          <span className="brand-period">.</span>
-          <small>WORKSPACE</small>
-        </span>
-      </a>
-      <div className="workspace-switch">
-        <span className="workspace-avatar">F</span>
-        <span>
-          <strong>FIC Workspace</strong>
-          <small>Quản lý nguồn lực</small>
-        </span>
-        <span className="workspace-dot" />
-      </div>
-      <span className="nav-caption">KHÔNG GIAN QUẢN LÝ</span>
-      <nav aria-label="Điều hướng chính">{navigation.map((item) => <a
-        key={item.id}
-        className={`nav-item ${view === item.id ? 'active' : ''}`}
-        href={`#${item.id}`}
-        aria-label={item.label}
-        aria-current={view === item.id ? 'page' : undefined}
-      >
-        <Icon name={item.icon} />
-        <span>{item.label}</span>
-        {item.id === 'users' && data && <span className="nav-count">{data.users.length}</span>}
-        {view === item.id && <span className="nav-active-dot" />}
-      </a>)}</nav>
-      <div className="sidebar-bottom">
-        <div className="sidebar-note">
-          <span className="note-leaf">
-            <Icon name="leaf" size={25} />
-          </span>
-          <strong>Cùng nhau, tốt hơn.</strong>
-          <p>
-            Kết nối nguồn lực.
-            <br />
-            Nuôi dưỡng tiềm năng.
-          </p>
-          <span className="note-line" />
-        </div>
-        <div className="sidebar-footer">
-          <span className="footer-logo">FIC</span>
-          <span>
-            Resource Management
-            <small>Không gian của đội ngũ</small>
-          </span>
-        </div>
+    <a href="#main" className="skip-link">Skip to content</a>
+    {mobileOpen && <button type="button" className="nav-overlay" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
+    <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`} id="workspace-sidebar">
+      <Link className="brand" to="/" onClick={() => setMobileOpen(false)}><img src="/favicon.svg" alt="" width="38" height="38" /><span>ComHub</span></Link>
+      <nav className="sidebar-nav" aria-label="Workspace">
+        <p>Workspace</p>
+        {navigation.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/'} onClick={() => setMobileOpen(false)}><Icon size={18} aria-hidden />{label}</NavLink>)}
+        {person.admin && <><p>Workspace settings</p><NavLink to={manage.to} onClick={() => setMobileOpen(false)}><Settings2 size={18} aria-hidden />{manage.label}</NavLink></>}
+      </nav>
+      <div className="sidebar-note">
+        <span className="icon-tile mint"><FlaskConical size={16} aria-hidden /></span>
+        <div><strong>Demo workspace</strong><small>Data stays in this browser.</small></div>
       </div>
     </aside>
-    <div className="main-shell">
+    <div className="app-content">
       <header className="topbar">
-        <div className="breadcrumbs">
-          <span>Workspace</span>
-          <Icon name="chevron" size={13} />
-          <strong>{current.label}</strong>
-        </div>
-        <div className="topbar-right">
-          <span className="today">{new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</span>
-          <span className="topbar-divider" />
-          <span>{keycloak.tokenParsed?.preferred_username} · {canManage() ? 'Admin' : 'Viewer'}</span>
-          <button className="text-button" onClick={() => void logout()}>Đăng xuất</button>
-          <span className="workspace-avatar small-avatar" aria-label="FIC Workspace">F</span>
-        </div>
+        <button className="icon-button mobile-menu" type="button" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={mobileOpen} aria-controls="workspace-sidebar" onClick={() => setMobileOpen((open) => !open)}>{mobileOpen ? <X size={21} /> : <Menu size={21} />}</button>
+        <nav className="breadcrumbs" aria-label="Breadcrumb">
+          <span>Workspace</span><ChevronRight size={14} aria-hidden />
+          {subpage ? <><Link to="/resources">My Resources</Link><ChevronRight size={14} aria-hidden /><strong>Details</strong></> : <strong>{page?.label ?? 'Page not found'}</strong>}
+        </nav>
+        <form className="global-search search-field" role="search" onSubmit={searchCatalog}>
+          <Search size={17} aria-hidden /><input ref={search} aria-label="Search workspace" placeholder="Search workspace…" /><kbd aria-hidden>⌘ K</kbd>
+        </form>
+        <details className="profile" ref={profile}>
+          <summary aria-label={`Account menu for ${person.name}`}><span className="avatar">{person.initials}</span><span className="profile-text"><strong>{person.name}</strong><small>{person.role}</small></span><ChevronDown size={15} aria-hidden /></summary>
+          <div className="profile-options">
+            <span className="account-email">{person.email}</span>
+            <button onClick={signOut}><span>Sign out</span><LogOut size={16} aria-hidden /></button>
+          </div>
+        </details>
       </header>
-      <main
-        id="main-content"
-        className="main-content"
-        tabIndex={-1}
-      >
-        <div className="content-meta">
-          <span><span className="dot" />{`WORKSPACE / ${current.label.toLocaleUpperCase('vi-VN')}`}</span>
-          {view !== 'api-keys' && view !== 'integrations' && <button
-            className="text-button refresh-button"
-            disabled={loading}
-            onClick={refresh}
-          >
-            <Icon
-              name="refresh"
-              size={15}
-              className={loading ? 'rotating' : ''}
-            />
-            {loading ? 'Đang cập nhật' : 'Làm mới'}
-          </button>}
-        </div>
-        {view === 'api-keys' ? <ApiKeysPage onChange={setToast} /> : view === 'integrations' ? <IntegrationsPage onChange={setToast} /> : error ? <section className="panel connection-error">
-          <ErrorNotice message={error} retry={refresh} />
-          <p>Kiểm tra kết nối rồi tải lại để tiếp tục quản lý nguồn lực.</p>
-        </section> : !data ? <Loading /> : <div aria-busy={loading}>
-          {view === 'overview' && <OverviewPage {...data} navigate={navigate} />}
-          {view === 'users' && <UsersPage {...data} onChange={changed} />}
-          {(view === 'departments' || view === 'projects') && <DirectoryPage
-            key={view}
-            kind={view}
-            items={data[view]}
-            users={data.users}
-            departments={data.departments}
-            onChange={changed}
-          />}
-        </div>}
-      </main>
-      <footer className="main-footer">
-        <span>{`© ${new Date().getFullYear()} FIC Workspace`}</span>
-        <span>
-          Designed for better teamwork
-          <Icon name="leaf" size={13} />
-        </span>
-      </footer>
+      <main id="main" className="content" tabIndex={-1}>{children}</main>
     </div>
-    {toast && <div className="toast" role="status">
-      <span className="toast-check">
-        <Icon name="check" size={17} />
-      </span>
-      {toast}
-      <button
-        className="icon-button"
-        aria-label="Đóng thông báo"
-        onClick={() => setToast('')}
-      >
-        <Icon name="close" size={16} />
-      </button>
-    </div>}
   </div>
+}
+
+export default function App() {
+  const [session, setSession] = useState<string | null>()
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    sessionRepository.current().then(setSession).catch(() => setError('ComHub could not open a demo session in this browser.'))
+  }, [])
+
+  async function signIn(email: string) {
+    const id = await sessionRepository.signIn(email)
+    const next = location.state?.returnTo
+    setSession(id)
+    navigate(typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true })
+  }
+
+  async function signOut() {
+    try {
+      await sessionRepository.signOut()
+      setSession(null)
+      navigate('/login', { replace: true })
+    } catch {
+      setError('ComHub could not clear the demo session. Check your browser storage settings.')
+    }
+  }
+
+  if (error || session === undefined) return <div className="loading" role="status">{error || 'Opening ComHub…'}</div>
+  if (!session) {
+    if (location.pathname === '/login') return <SignIn signIn={signIn} />
+    return <Navigate to="/login" replace state={{ returnTo: location.pathname + location.search }} />
+  }
+  if (location.pathname === '/login') return <Navigate to="/" replace />
+
+  return <WorkspaceApp key={session} personId={session} signOut={() => void signOut()} />
+}
+
+function WorkspaceApp({ personId, signOut }: { personId: string; signOut: () => void }) {
+  const [workspace, setWorkspace] = useState<Workspace>()
+  const [loadError, setLoadError] = useState('')
+  const [notice, setNotice] = useState<{ message: string; error?: boolean }>()
+  const location = useLocation()
+
+  useEffect(() => {
+    let active = true
+    repository.load().then((data) => {
+      if (active) setWorkspace(data)
+    }).catch(() => {
+      if (active) setLoadError('ComHub could not read the demo workspace in this browser.')
+    })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(undefined), 4500)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [location.pathname])
+
+  const person = workspace?.people.find((member) => member.id === personId)
+  if (!workspace || !person) return <div className="loading" role="status">{loadError || 'Loading workspace…'}</div>
+
+  const run: RunCommand = async (command, success) => {
+    try {
+      setWorkspace(await repository.dispatch(person.id, command))
+      if (success) setNotice({ message: success })
+    } catch (problem) {
+      setNotice({ message: problem instanceof Error ? problem.message : 'Unable to save this change.', error: true })
+      throw problem
+    }
+  }
+
+  return <Shell person={person} signOut={signOut}>
+    <Routes>
+      <Route path="/" element={<Overview workspace={workspace} person={person} />} />
+      <Route path="/resources" element={<Catalog workspace={workspace} person={person} />} />
+      <Route path="/resources/:id" element={<ResourceDetail key={location.pathname} workspace={workspace} person={person} run={run} />} />
+      <Route path="/people" element={<Directory workspace={workspace} />} />
+      <Route path="/agent" element={<MyAgent workspace={workspace} person={person} run={run} />} />
+      <Route path="/integrations" element={<Integrations workspace={workspace} person={person} run={run} />} />
+      <Route path="/catalog" element={<Navigate to="/resources" replace />} />
+      <Route path="/directory" element={<Navigate to="/people" replace />} />
+      <Route path="/access" element={<Navigate to="/resources?view=requests" replace />} />
+      <Route path="/manage" element={person.admin ? <Manage workspace={workspace} run={run} /> : <Empty title="Management access required" description="Sign in with a workspace administrator account to manage access." />} />
+      <Route path="*" element={<div className="panel"><Empty title="Page not found" description="Use the navigation to return to the workspace." /></div>} />
+    </Routes>
+    {notice && <div className={`toast ${notice.error ? 'toast-error' : ''}`} role={notice.error ? 'alert' : 'status'}>
+      {notice.error ? <CircleAlert size={18} /> : <CircleCheck size={18} />}{notice.message}
+      <button className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice(undefined)}><X size={16} /></button>
+    </div>}
+  </Shell>
 }
