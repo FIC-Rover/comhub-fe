@@ -1,0 +1,24 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.3125rem;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.large {
+  --mark-size: 68px;
+  --mark-radius: 17px;
+  gap: 13px;
+  font-size: 2rem;
+}
+
+.mark {
+  display: block;
+  flex: none;
+  inline-size: var(--mark-size, 44px);
+  block-size: auto;
+  border-radius: var(--mark-radius, 11px);
+}

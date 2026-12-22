@@ -1,0 +1,134 @@
+.panel {
+  min-inline-size: 0;
+  padding: clamp(13px, 2vw, 19px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.panel h2 {
+  margin-block-end: 14px;
+  font-size: 0.9375rem;
+  font-weight: 730;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(12px, 3vw, 32px);
+  align-items: center;
+}
+
+.chart {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(94px, 10vw, 120px);
+  aspect-ratio: 1;
+}
+
+.ring,
+.chartLabel {
+  grid-area: 1 / 1;
+}
+
+.ring {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--color-chart-company) 0 var(--company-end),
+    var(--color-chart-data-ai) var(--company-end) var(--data-ai-end),
+    var(--color-chart-platform) var(--data-ai-end)
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 11px), currentColor calc(100% - 10px));
+}
+
+.chartLabel {
+  display: grid;
+  justify-items: center;
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+}
+
+.chartLabel strong {
+  color: var(--color-foreground);
+  font-size: 2rem;
+  line-height: 1.05;
+}
+
+.breakdown {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.breakdown > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.breakdown dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.breakdown dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+}
+
+.swatch[data-area='company'] { background: var(--color-chart-company); }
+.swatch[data-area='data-ai'] { background: var(--color-chart-data-ai); }
+.swatch[data-area='platform'] { background: var(--color-chart-platform); }
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.8125rem;
+  text-align: start;
+}
+
+.table :is(th, td) {
+  padding: 3px 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.table :is(th, td):last-child {
+  inline-size: 27%;
+  padding-inline-start: 8px;
+}
+
+.table th {
+  border-block-end: 1px solid var(--color-border);
+  color: var(--color-muted-foreground);
+}
+
+.table tr + tr td {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.table a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 38px;
+}
+
+.table a:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}

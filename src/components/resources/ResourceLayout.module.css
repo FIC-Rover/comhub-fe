@@ -1,0 +1,7 @@
+.content {
+  margin-block-start: 24px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
