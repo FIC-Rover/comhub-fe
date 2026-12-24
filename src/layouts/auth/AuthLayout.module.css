@@ -1,0 +1,2 @@
+.layout { display: grid; min-height: 100svh; place-items: center; padding: var(--space-6); background: var(--sidebar); }
+.content { display: grid; justify-items: center; gap: var(--space-6); width: min(100%, 440px); }

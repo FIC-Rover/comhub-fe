@@ -1,0 +1,5 @@
+.card { display: grid; width: 100%; gap: var(--space-3); padding: clamp(20px, 6vw, 44px); text-align: center; }
+.card h1 { font-size: clamp(1.5rem, 5vw, 2rem); letter-spacing: -.045em; }
+.card p { color: var(--muted); }
+.card p:last-child { font-size: .82rem; }
+.card button { margin-top: var(--space-3); }

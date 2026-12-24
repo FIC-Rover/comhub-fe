@@ -1,0 +1,2 @@
+.main { display: grid; align-content: center; justify-items: center; min-height: 100svh; padding: var(--space-6); text-align: center; }
+.main a { color: var(--primary-hover); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
