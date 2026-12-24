@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { authCallbackPath, loginPath } from '@/constants/auth'
 import { navigation } from '@/constants/navigation'
 import { AuthLayout } from '@/layouts/auth/AuthLayout'
 import { MainLayout } from '@/layouts/main/MainLayout'
@@ -11,6 +12,7 @@ import { InfrastructurePage } from '@/pages/InfrastructurePage'
 import { IntegrationServicesPage } from '@/pages/IntegrationServicesPage'
 import { KnowledgePage } from '@/pages/KnowledgePage'
 import { OrganizationPage } from '@/pages/OrganizationPage'
+import { AuthCallbackPage } from '@/pages/login/AuthCallbackPage'
 import { LoginPage } from '@/pages/login/LoginPage'
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 
@@ -36,7 +38,8 @@ export function AppRoutes() {
         <Route path={navigation.integrationServices.path} element={<IntegrationServicesPage />} />
       </Route>
       <Route element={<AuthLayout />}>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path={loginPath} element={<LoginPage />} />
+        <Route path={authCallbackPath} element={<AuthCallbackPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

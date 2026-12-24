@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { LogIn, Menu, PanelLeftClose, X } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Brand, BrandMark } from '@/components/Brand'
+import { loginPath } from '@/constants/auth'
 import { navigation } from '@/constants/navigation'
+import { AccountMenu } from '@/features/auth/AccountMenu'
+import { useAuthSession } from '@/features/auth/authContext'
+import { supabase } from '@/services/supabase'
 import styles from './MainLayout.module.css'
 
 const entries = Object.values(navigation)
@@ -21,13 +25,26 @@ function Navigation({ id, compact = false, onNavigate }: { id?: string; compact?
   )
 }
 
-function SignInLink({ compact = false }: { compact?: boolean }) {
+function AccountFooter({ compact = false, pending, failed, onSignOut }: {
+  compact?: boolean
+  pending: boolean
+  failed: boolean
+  onSignOut: () => void
+}) {
+  const session = useAuthSession()
+  if (session === undefined) return null
+
   return (
     <div className={styles.sidebarFooter}>
-      <Link to="/login" className={styles.navLink} aria-label="Sign in" title={compact ? 'Sign in' : undefined}>
-        <LogIn size={19} strokeWidth={1.75} aria-hidden="true" />
-        {!compact && <span>Sign in</span>}
-      </Link>
+      {session
+        ? <AccountMenu user={session.user} compact={compact} pending={pending} failed={failed} onSignOut={onSignOut} />
+        : <>
+          <Link to={loginPath} className={styles.navLink} aria-label="Sign in" title={compact ? 'Sign in' : undefined}>
+            <LogIn size={19} strokeWidth={1.75} aria-hidden="true" />
+            {!compact && <span>Sign in</span>}
+          </Link>
+          {failed && <p className={styles.authError} role="alert">Could not complete sign-out.</p>}
+        </>}
     </div>
   )
 }
@@ -35,8 +52,11 @@ function SignInLink({ compact = false }: { compact?: boolean }) {
 export function MainLayout() {
   const [compact, setCompact] = useState(false)
   const [hoverExpanded, setHoverExpanded] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const currentPage = entries.find(entry => entry.path === pathname.replace(/\/$/, ''))
   const showLabels = !compact || hoverExpanded
 
@@ -76,6 +96,23 @@ export function MainLayout() {
     else setCompact(true)
   }
 
+  async function signOut() {
+    if (!supabase || signingOut) return
+    setSigningOut(true)
+    setSignOutFailed(false)
+
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) throw error
+      drawer.current?.close()
+      void navigate(loginPath, { replace: true })
+    } catch {
+      setSignOutFailed(true)
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   return (
     <div className={`${styles.shell} ${compact ? styles.compact : ''}`}>
       <a className={styles.skip} href="#main-content">Skip to content</a>
@@ -99,7 +136,7 @@ export function MainLayout() {
           </button>
         </div>
         <Navigation id="sidebar-navigation" compact={!showLabels} onNavigate={compact ? expandSidebar : undefined} />
-        <SignInLink compact={!showLabels} />
+        <AccountFooter compact={!showLabels} pending={signingOut} failed={signOutFailed} onSignOut={signOut} />
       </aside>
 
       <dialog className={styles.drawer} ref={drawer} aria-label="Main navigation">
@@ -110,7 +147,7 @@ export function MainLayout() {
           </button>
         </div>
         <Navigation onNavigate={() => drawer.current?.close()} />
-        <SignInLink />
+        <AccountFooter pending={signingOut} failed={signOutFailed} onSignOut={signOut} />
       </dialog>
 
       <div className={styles.workspace}>
