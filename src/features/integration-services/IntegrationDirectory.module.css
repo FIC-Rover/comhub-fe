@@ -1,0 +1,65 @@
+.directoryHeader, .service, .controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.directoryHeader, .controls { flex-wrap: wrap; justify-content: space-between; }
+.directoryHeader { margin-bottom: var(--space-4); }
+.directoryHeader h2, .service h3 { font-size: 1.1rem; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--space-4);
+}
+.integration { display: flex; flex-direction: column; gap: var(--space-4); }
+.integration p, .accounts time { color: var(--muted); font-size: .85rem; }
+.service { overflow-wrap: anywhere; }
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: var(--space-2);
+  margin-top: auto;
+}
+.actions button { min-height: 46px; padding: var(--space-1) var(--space-2); line-height: 1.2; }
+.connectButton:enabled { color: white; background: var(--primary); border-color: var(--primary); }
+.connectButton:enabled:hover { background: var(--primary-hover); }
+.accountCount { color: var(--primary-hover); }
+.accountDialog {
+  width: min(450px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 20px 64px rgb(32 39 30 / 20%);
+}
+.accountDialog::backdrop { background: rgb(32 39 30 / 45%); }
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.dialogHeader h2 { font-size: 1.13rem; overflow-wrap: anywhere; }
+.dialogHeader button { min-height: 36px; padding: var(--space-2); }
+.accounts { list-style: none; padding: var(--space-2) var(--space-5); }
+.accounts li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  overflow-wrap: anywhere;
+}
+.accounts li + li { border-top: 1px solid var(--border); }
+.integration .error { color: var(--warm-text); }
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  color: var(--primary-hover);
+  font-weight: 650;
+  text-decoration: underline;
+}

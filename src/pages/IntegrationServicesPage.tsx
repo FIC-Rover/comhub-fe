@@ -5,7 +5,7 @@ import { IntegrationDirectory } from '@/features/integration-services/Integratio
 export function IntegrationServicesPage() {
   return (
     <>
-      <PageHeader title={navigation.integrationServices.label} description="Explore external services and their sample account connections." />
+      <PageHeader title={navigation.integrationServices.label} description="Choose an integration and connect one or more accounts." />
       <IntegrationDirectory />
     </>
   )
