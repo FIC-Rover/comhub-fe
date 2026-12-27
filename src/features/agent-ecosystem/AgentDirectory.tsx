@@ -1,43 +1,36 @@
-import { useState } from 'react'
-import { Bot, LifeBuoy, ListChecks, Telescope } from 'lucide-react'
-import { Badge, Card, EmptyState, SearchInput, SelectFilter } from '@/components/Ui'
-import { matchesSearch } from '@/utils/matchesSearch'
-import styles from '@/components/Collection.module.css'
-import { agentCategories, agents } from './mock'
+import { LogIn } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Card, Tabs } from '@/components/Ui'
+import { loginPath } from '@/constants/auth'
+import { useAuthSession } from '@/features/auth/authContext'
+import type { RegistryKind } from '@/services/agentregistry'
+import { RegistryCollection } from './RegistryCollection'
+import styles from './Registry.module.css'
 
-const icons = { Productivity: Bot, Research: Telescope, Support: LifeBuoy, Operations: ListChecks }
+const resources: { kind: RegistryKind; label: string; singular: string }[] = [
+  { kind: 'agents', label: 'Agents', singular: 'agent' },
+  { kind: 'mcpservers', label: 'MCP Servers', singular: 'MCP server' },
+  { kind: 'skills', label: 'Skills', singular: 'skill' },
+  { kind: 'prompts', label: 'Prompts', singular: 'prompt' },
+]
 
 export function AgentDirectory() {
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('All categories')
-  const visible = agents.filter(agent =>
-    (category === 'All categories' || agent.category === category) &&
-    matchesSearch(query, agent.name, agent.description, agent.category, ...agent.capabilities),
-  )
+  const session = useAuthSession()
+  if (session) {
+    return <Tabs key={session.user.id} label="Registry resource types" tabs={resources.map(({ kind, label, singular }) => ({
+      label,
+      content: <RegistryCollection kind={kind} label={label} singular={singular} token={session.access_token} />,
+    }))} />
+  }
 
   return (
-    <>
-      <div className={styles.toolbar}>
-        <SearchInput label="Search agents" value={query} onChange={setQuery} />
-        <SelectFilter label="Agent category" options={['All categories', ...agentCategories]} value={category} onChange={setCategory} />
-      </div>
-      {visible.length ? <div className={styles.grid}>
-        {visible.map(agent => {
-          const Icon = icons[agent.category]
-          return (
-            <Card key={agent.name} className={styles.item}>
-              <div className={styles.itemTop}>
-                <span className={styles.tile}><Icon size={20} aria-hidden="true" /></span>
-                <Badge tone={agent.registryAvailability === 'Listed' ? 'green' : 'warm'}>{agent.registryAvailability} in registry</Badge>
-              </div>
-              <h2>{agent.name}</h2>
-              <p>{agent.description}</p>
-              <div className={styles.chips}>{agent.capabilities.map(capability => <Badge key={capability}>{capability}</Badge>)}</div>
-              <div className={styles.details}><span>{agent.category}</span><span>Version {agent.version}</span></div>
-            </Card>
-          )
-        })}
-      </div> : <EmptyState description="Try another search or agent category." />}
-    </>
+    <Card className={styles.notice}>
+      {session === undefined ? <p role="status">Checking your session…</p> : (
+        <>
+          <p>Sign in to open your personal registry.</p>
+          <Link className={styles.signIn} to={loginPath}><LogIn size={17} aria-hidden="true" /> Sign in</Link>
+        </>
+      )}
+    </Card>
   )
 }

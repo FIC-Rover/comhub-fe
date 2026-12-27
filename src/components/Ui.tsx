@@ -7,6 +7,10 @@ export function Button({ className = '', type = 'button', ...props }: ButtonHTML
   return <button type={type} className={`${styles.button} ${className}`} {...props} />
 }
 
+export function RequiredMark() {
+  return <span className={styles.requiredMark} aria-hidden="true">*</span>
+}
+
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <section className={`${styles.card} ${className}`}>{children}</section>
 }

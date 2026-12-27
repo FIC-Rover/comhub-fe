@@ -1,0 +1,52 @@
+.workspace, .dialogBody, .editor { display: grid; gap: var(--space-4); }
+.toolbar, .notice, .pagination, .actions, .dialogHeader, .detailTitle, .editorOptions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
+}
+.toolbar, .dialogHeader { justify-content: space-between; }
+.notice p, .pagination span, .resourceName small, .editorOptions small { color: var(--muted); }
+.notice [role='alert'], .error { color: #923830; }
+.signIn { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--primary-hover); font-weight: 650; text-decoration: underline; }
+.primary:enabled { color: white; background: var(--primary); border-color: var(--primary); }
+.primary:enabled:hover { background: var(--primary-hover); }
+.danger:enabled { color: white; background: #a13e36; border-color: #a13e36; }
+.danger:enabled:hover { background: #83312b; }
+.workspace .resourceName, .workspace .description {
+  min-width: 12ch; max-width: 45ch; white-space: normal; overflow-wrap: anywhere;
+}
+.resourceName small { display: block; margin-top: var(--space-1); }
+.resourceLink {
+  display: inline-block; border: 0; padding: 0; background: transparent; color: var(--primary-hover);
+  font-weight: 650; text-align: left; overflow-wrap: anywhere;
+}
+.resourceLink:hover { text-decoration: underline; }
+.rowButton, .pagination button, .dialogHeader button { min-height: 36px; padding: var(--space-1) var(--space-2); }
+.pagination, .actions { justify-content: flex-end; }
+.pagination { font-size: .86rem; }
+.dialog {
+  width: min(640px, calc(100% - 32px)); max-height: 90dvh; padding: 0; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: 0 20px 64px rgb(32 39 30 / 20%);
+}
+.dialog::backdrop { background: rgb(32 39 30 / 45%); }
+.dialogHeader { padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); }
+.dialogHeader h2 { min-width: 0; font-size: 1.13rem; overflow-wrap: anywhere; }
+.dialogBody { padding: var(--space-5); overflow-wrap: anywhere; }
+.editor { min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--space-3); }
+.editor label { display: grid; min-width: 0; gap: var(--space-1); font-weight: 650; }
+.editor input, .editor select, .editor textarea {
+  width: 100%; min-width: 0; min-height: 42px; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--text); font-weight: 400;
+}
+.editor input[readonly], .detailSpec { background: var(--background); }
+.editor textarea { resize: vertical; }
+.editor .code, .detailSpec { font-family: monospace; font-size: .85rem; }
+.detailSpec {
+  max-height: 50dvh; overflow: auto; padding: var(--space-3); white-space: pre-wrap;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+
+@media (max-width: 520px) {
+  .toolbar > button, .toolbar > label { width: 100%; }
+}

@@ -5,7 +5,7 @@ import { AgentDirectory } from '@/features/agent-ecosystem/AgentDirectory'
 export function AgentEcosystemPage() {
   return (
     <>
-      <PageHeader title={navigation.agentEcosystem.label} description="Discover agents and their capabilities in the sample registry." />
+      <PageHeader title={navigation.agentEcosystem.label} description="Manage agents, MCP servers, skills, and prompts in your personal registry." />
       <AgentDirectory />
     </>
   )

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { X } from 'lucide-react'
-import { Button, SearchInput } from '@/components/Ui'
+import { Button, RequiredMark, SearchInput } from '@/components/Ui'
 import type { OmniRouteKey, OmniRouteKeyInput, OmniRouteModel } from '@/services/omniroute'
 import { matchesSearch } from '@/utils/matchesSearch'
 import styles from './OmniRoute.module.css'
@@ -64,13 +64,13 @@ export function KeyEditor({ existing, models, pending, error, onSave }: {
     <form className={styles.dialogBody} onSubmit={submit}>
       <fieldset disabled={pending} className={styles.editor}>
         <div className={styles.fields}>
-          <label>Key name <input required maxLength={200} value={name} onChange={event => setName(event.target.value)} autoFocus /></label>
+          <label><span>Key name<RequiredMark /></span><input required maxLength={200} value={name} onChange={event => setName(event.target.value)} autoFocus /></label>
           <label>Expires (optional, local time)
             <input type="datetime-local" value={expiry} onChange={event => setExpiry(event.target.value)} />
           </label>
         </div>
         <fieldset className={styles.picker}>
-          <legend>Allowed models</legend>
+          <legend>Allowed models<RequiredMark /></legend>
           <div className={styles.pickerToolbar} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault() }}>
             <SearchInput label="Find a model" value={query} onChange={setQuery} />
             <span aria-live="polite">{selected.size} selected</span>

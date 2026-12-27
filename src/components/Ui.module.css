@@ -5,6 +5,7 @@
 }
 .button:enabled:hover { background: var(--primary-soft); }
 .button:disabled { color: var(--muted); background: var(--background); }
+.requiredMark { margin-inline-start: .25em; color: #b42318; }
 .card {
   min-width: 0; padding: var(--space-6); background: var(--surface);
   border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow);
