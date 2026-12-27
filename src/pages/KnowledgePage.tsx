@@ -5,7 +5,7 @@ import { KnowledgeLibrary } from '@/features/knowledge/KnowledgeLibrary'
 export function KnowledgePage() {
   return (
     <>
-      <PageHeader title={navigation.knowledge.label} description="Browse knowledge bases and check how their documents are being processed." />
+      <PageHeader title={navigation.knowledge.label} description="WeKnora indexes the files in your personal knowledge base so they can be searched later." />
       <KnowledgeLibrary />
     </>
   )
