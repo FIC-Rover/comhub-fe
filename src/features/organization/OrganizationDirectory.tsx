@@ -1,83 +1,219 @@
-import { useState } from 'react'
-import { Building2, UsersRound } from 'lucide-react'
-import { Card, EmptyState, SearchInput, Table, Tabs } from '@/components/Ui'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Building2, CircleAlert, LoaderCircle, LogIn, UserRound, UsersRound, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { BrandMark } from '@/components/Brand'
+import { Badge, Button, Card, EmptyState, SearchInput, Table, Tabs } from '@/components/Ui'
 import collection from '@/components/Collection.module.css'
+import { loginPath } from '@/constants/auth'
+import { useAuthSession } from '@/features/auth/authContext'
+import { getOrganization } from '@/services/organization'
+import type { Department, Person } from '@/services/organization'
 import { matchesSearch } from '@/utils/matchesSearch'
-import { departments, employees } from './mock'
 import styles from './OrganizationDirectory.module.css'
 
-function OrganizationOverview() {
-  const director = employees.find(employee => employee.department === 'leadership')
+type DepartmentTeam = Department & { leader?: Person; members: Person[] }
+type Organization = Awaited<ReturnType<typeof getOrganization>>
+
+function Avatar({ person }: { person?: Person }) {
+  const [first, ...rest] = person?.fullName.trim().split(/\s+/) ?? []
+  const initials = (first?.[0] ?? '') + (rest.at(-1)?.[0] ?? '')
 
   return (
-    <div className={collection.stack}>
-      <div className={collection.grid}>
-        <Card className={collection.item}>
-          <span className={collection.tile}><UsersRound size={20} aria-hidden="true" /></span>
-          <h3>{employees.length} people</h3><p>In the sample directory</p>
-        </Card>
-        <Card className={collection.item}>
-          <span className={collection.tile}><Building2 size={20} aria-hidden="true" /></span>
-          <h3>{departments.length} departments</h3><p>Reporting to leadership</p>
-        </Card>
-      </div>
-      <Card className={collection.item}>
-        <h2>Organization chart</h2>
-        <ul className={styles.orgChart}>
-          <li>
-            <div className={`${styles.node} ${styles.rootNode}`}><strong>{director?.title}</strong><span>{director?.name}</span></div>
-            <ul className={styles.branches}>
-              {departments.map(department => {
-                const lead = employees.find(employee => employee.department === department.id && employee.title.endsWith('Lead'))
-                return <li key={department.id}><div className={styles.node}><strong>{department.name}</strong><span>{lead?.name}</span></div></li>
-              })}
-            </ul>
-          </li>
-        </ul>
-      </Card>
-    </div>
+    <span className={styles.avatar} aria-hidden="true">
+      {initials ? initials.toLocaleUpperCase() : <UserRound size={16} />}
+    </span>
   )
 }
 
-function PeopleDirectory() {
+function DepartmentLead({ team }: { team: DepartmentTeam }) {
+  const name = team.leader?.fullName ?? (team.leaderId ? 'Lead unavailable' : 'No lead assigned')
+  return (
+    <span className={styles.person}>
+      <Avatar person={team.leader} />
+      <span><strong>{name}</strong><small>Department lead</small></span>
+    </span>
+  )
+}
+
+function DepartmentNode({ team, onOpen }: { team: DepartmentTeam; onOpen: () => void }) {
+  return (
+    <button type="button" className={styles.department} aria-haspopup="dialog" onClick={onOpen}>
+      <span className={styles.departmentHeading}>
+        <span className={collection.tile}><Building2 size={19} aria-hidden="true" /></span>
+        <strong>{team.name}</strong>
+      </span>
+      <DepartmentLead team={team} />
+      <span className={styles.departmentFooter}>
+        <UsersRound size={15} aria-hidden="true" />
+        {team.members.length} {team.members.length === 1 ? 'member' : 'members'}
+        <ArrowUpRight size={17} className={styles.openIcon} aria-hidden="true" />
+      </span>
+    </button>
+  )
+}
+
+function OrganizationChart({ teams, peopleCount, onOpen }: {
+  teams: DepartmentTeam[]
+  peopleCount: number
+  onOpen: (team: DepartmentTeam) => void
+}) {
+  return (
+    <Card className={styles.chart}>
+      <header className={styles.chartHeader}>
+        <h2>Organization chart</h2>
+        <dl className={styles.stats}>
+          <div><dt>Departments</dt><dd>{teams.length}</dd></div>
+          <div><dt>People</dt><dd>{peopleCount}</dd></div>
+        </dl>
+      </header>
+      {teams.length > 0 ? (
+        <div className={styles.canvas}>
+          <div className={styles.root}>
+            <BrandMark />
+            <strong>ComHub</strong>
+          </div>
+          <div className={styles.branchViewport} role="region" aria-label="Department branches" tabIndex={0}>
+            <ul className={styles.branches}>
+              {teams.map(team => (
+                <li key={team.id} className={styles.branch}>
+                  <DepartmentNode team={team} onOpen={() => onOpen(team)} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : <EmptyState description="No departments have been added yet." />}
+    </Card>
+  )
+}
+
+function PeopleDirectory({ people, teams }: { people: Person[]; teams: DepartmentTeam[] }) {
   const [query, setQuery] = useState('')
-  const people = employees.map(employee => ({
-    ...employee,
-    departmentName: departments.find(department => department.id === employee.department)?.name ?? 'Leadership',
-  })).filter(employee => matchesSearch(query, employee.name, employee.email, employee.title, employee.departmentName))
+  const departmentNames = new Map(teams.map(team => [team.id, team.name]))
+  const results = people.map(person => ({
+    ...person,
+    departmentName: departmentNames.get(person.departmentId) ?? person.department,
+  })).filter(person => matchesSearch(query, person.fullName, person.email, person.departmentName, person.jobTitle))
 
   return (
     <>
       <div className={collection.toolbar}><SearchInput label="Search people" value={query} onChange={setQuery} /></div>
-      {people.length ? <Table label="People directory" columns={['Name', 'Email', 'Department', 'Job title']}>
-        {people.map(person => <tr key={person.email}>
-          <td><span className={collection.cell}><span className={styles.avatar} aria-hidden="true">{person.initials}</span><strong>{person.name}</strong></span></td>
-          <td>{person.email}</td><td>{person.departmentName}</td><td>{person.title}</td>
-        </tr>)}
-      </Table> : <EmptyState description="Try searching by name, email, department or job title." />}
+      {results.length ? (
+        <Table label="People directory" columns={['Name', 'Email', 'Department', 'Job title']}>
+          {results.map(person => (
+            <tr key={person.id}>
+              <td><span className={collection.cell}><Avatar person={person} /><strong>{person.fullName}</strong></span></td>
+              <td>{person.email}</td><td>{person.departmentName}</td><td>{person.jobTitle}</td>
+            </tr>
+          ))}
+        </Table>
+      ) : <EmptyState description={people.length ? 'Try a different name, email, department or job title.' : 'No people have been added yet.'} />}
     </>
   )
 }
 
-function Departments() {
+function OrganizationViews({ data }: { data: Organization }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [selected, setSelected] = useState<DepartmentTeam>()
+  const people = data.people.toSorted((a, b) => a.fullName.localeCompare(b.fullName))
+  const peopleById = new Map(people.map(person => [person.id, person]))
+  const membersByDepartment = new Map<number, Person[]>()
+  for (const person of people) {
+    const members = membersByDepartment.get(person.departmentId)
+    if (members) members.push(person)
+    else membersByDepartment.set(person.departmentId, [person])
+  }
+  const teams = data.departments.toSorted((a, b) => a.name.localeCompare(b.name)).map(department => ({
+    ...department,
+    leader: department.leaderId ? peopleById.get(department.leaderId) : undefined,
+    members: membersByDepartment.get(department.id) ?? [],
+  }))
+
+  function openDepartment(team: DepartmentTeam) {
+    setSelected(team)
+    dialog.current?.showModal()
+  }
+
   return (
-    <div className={collection.grid}>
-      {departments.map(department => (
-        <Card key={department.id} className={collection.item}>
+    <>
+      <Tabs label="Organization views" tabs={[
+        { label: 'Overview', content: <OrganizationChart teams={teams} peopleCount={people.length} onOpen={openDepartment} /> },
+        { label: 'People', content: <PeopleDirectory people={people} teams={teams} /> },
+        { label: 'Departments', content: teams.length ? (
+          <ul className={styles.departmentGrid}>
+            {teams.map(team => <li key={team.id}><DepartmentNode team={team} onOpen={() => openDepartment(team)} /></li>)}
+          </ul>
+        ) : <EmptyState description="No departments have been added yet." /> },
+      ]} />
+      <dialog ref={dialog} className={styles.dialog} aria-labelledby="organization-department-title">
+        <header className={styles.dialogHeader}>
           <span className={collection.tile}><Building2 size={20} aria-hidden="true" /></span>
-          <h2>{department.name}</h2>
-          <p>{department.description}</p>
-          <div className={collection.details}>{employees.filter(employee => employee.department === department.id).length} assigned</div>
-        </Card>
-      ))}
-    </div>
+          <h2 id="organization-department-title">{selected?.name}</h2>
+          <Button aria-label="Close department" onClick={() => dialog.current?.close()}><X size={18} aria-hidden="true" /></Button>
+        </header>
+        {selected && (
+          <div className={styles.dialogBody}>
+            <DepartmentLead team={selected} />
+            <h3>Members <Badge tone="green">{selected.members.length}</Badge></h3>
+            {selected.members.length ? (
+              <ul className={styles.memberList}>
+                {selected.members.map(person => (
+                  <li className={styles.person} key={person.id}>
+                    <Avatar person={person} />
+                    <span><strong>{person.fullName}</strong><small>{person.jobTitle}</small></span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p>No members assigned yet.</p>}
+          </div>
+        )}
+      </dialog>
+    </>
+  )
+}
+
+function OrganizationLoading() {
+  return <Card className={styles.notice}><p role="status"><LoaderCircle size={20} className={styles.spinner} aria-hidden="true" /> Loading organization…</p></Card>
+}
+
+function LiveOrganization({ token }: { token: string }) {
+  const [result, setResult] = useState<{ data: Organization } | { error: string }>()
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void getOrganization(token, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setResult({ data }) })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          const message = error instanceof Error && !(error instanceof TypeError)
+            ? error.message : 'Could not connect to the organization service.'
+          setResult({ error: message })
+        }
+      })
+    return () => controller.abort()
+  }, [token, attempt])
+
+  if (!result) return <OrganizationLoading />
+  if ('data' in result) return <OrganizationViews data={result.data} />
+
+  return (
+    <Card className={styles.notice}>
+      <p role="alert"><CircleAlert size={20} aria-hidden="true" /> {result.error}</p>
+      <Button onClick={() => { setResult(undefined); setAttempt(current => current + 1) }}>Try again</Button>
+    </Card>
   )
 }
 
 export function OrganizationDirectory() {
-  return <Tabs label="Organization views" tabs={[
-    { label: 'Overview', content: <OrganizationOverview /> },
-    { label: 'People', content: <PeopleDirectory /> },
-    { label: 'Departments', content: <Departments /> },
-  ]} />
+  const session = useAuthSession()
+  if (session === undefined) return <OrganizationLoading />
+  if (session) return <LiveOrganization key={session.user.id} token={session.access_token} />
+
+  return (
+    <Card className={styles.notice}>
+      <p>Sign in to view your organization.</p>
+      <Link className={styles.signIn} to={loginPath}><LogIn size={17} aria-hidden="true" /> Sign in</Link>
+    </Card>
+  )
 }
