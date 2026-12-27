@@ -1,80 +1,80 @@
-import { useState } from 'react'
-import { Cpu, Layers3, Sparkles } from 'lucide-react'
-import { Badge, Card, EmptyState, SearchInput, SelectFilter, Table, Tabs } from '@/components/Ui'
-import styles from '@/components/Collection.module.css'
-import { matchesSearch } from '@/utils/matchesSearch'
-import { models, modelTypes, providers } from './mock'
+import { useEffect, useState } from 'react'
+import { LogIn } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Button, Card, Tabs } from '@/components/Ui'
+import { loginPath } from '@/constants/auth'
+import { useAuthSession } from '@/features/auth/authContext'
+import { listOmniRouteKeys, listOmniRouteModels } from '@/services/omniroute'
+import { ModelCatalog } from './ModelCatalog'
+import { OmniRouteKeys } from './OmniRouteKeys'
+import styles from './OmniRoute.module.css'
 
-const providerIcons = { northstar: Sparkles, cedar: Layers3, harbor: Cpu }
-const allTypes = 'All types'
-const allProviders = 'All providers'
-const allStatuses = 'All statuses'
+type Result<T> = { data: T[] } | { error: string }
 
-function Models() {
-  const [query, setQuery] = useState('')
-  const [type, setType] = useState(allTypes)
-  const [provider, setProvider] = useState(allProviders)
-  const visible = models.map(model => ({
-    ...model,
-    providerName: providers.find(item => item.id === model.providerId)?.name ?? 'Unknown provider',
-  })).filter(model =>
-    (type === allTypes || model.type === type) &&
-    (provider === allProviders || model.providerName === provider) &&
-    matchesSearch(query, model.name, model.providerName, ...model.capabilities),
-  )
+function useOmniRouteList<T>(load: (token: string, signal: AbortSignal) => Promise<T[]>, token: string) {
+  const [result, setResult] = useState<Result<T>>()
+  const [revision, setRevision] = useState(0)
 
-  return (
-    <>
-      <div className={styles.toolbar}>
-        <SearchInput label="Search models" value={query} onChange={setQuery} />
-        <SelectFilter label="Model type" options={[allTypes, ...modelTypes]} value={type} onChange={setType} />
-        <SelectFilter label="Model provider" options={[allProviders, ...providers.map(item => item.name)]} value={provider} onChange={setProvider} />
-      </div>
-      {visible.length ? <Table label="AI models" columns={['Model', 'Provider', 'Type', 'Capabilities', 'Availability']}>
-        {visible.map(model => <tr key={model.name}>
-          <td><strong>{model.name}</strong></td><td>{model.providerName}</td><td>{model.type}</td>
-          <td><div className={styles.chips}>{model.capabilities.map(capability => <Badge key={capability}>{capability}</Badge>)}</div></td>
-          <td><Badge tone={model.availability === 'Available' ? 'green' : 'neutral'}>{model.availability}</Badge></td>
-        </tr>)}
-      </Table> : <EmptyState description="Try another model search or adjust your filters." />}
-    </>
-  )
+  useEffect(() => {
+    const controller = new AbortController()
+    void load(token, controller.signal).then(data => {
+      if (!controller.signal.aborted) setResult({ data })
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setResult({ error: error instanceof Error ? error.message : 'Could not load OmniRoute.' })
+      }
+    })
+    return () => controller.abort()
+  }, [load, token, revision])
+
+  const reload = () => {
+    setResult(undefined)
+    setRevision(current => current + 1)
+  }
+
+  return {
+    items: result && 'data' in result ? result.data : undefined,
+    error: result && 'error' in result ? result.error : undefined,
+    reload,
+  }
 }
 
-function Providers() {
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState(allStatuses)
-  const visible = providers.filter(provider => matchesSearch(query, provider.name) && (status === allStatuses || provider.connection === status))
+function OmniRouteDirectory({ token }: { token: string }) {
+  const catalog = useOmniRouteList(listOmniRouteModels, token)
+  const keys = useOmniRouteList(listOmniRouteKeys, token)
 
   return (
-    <>
-      <div className={styles.toolbar}>
-        <SearchInput label="Search providers" value={query} onChange={setQuery} />
-        <SelectFilter label="Provider connection status" options={[allStatuses, 'Configured', 'Not configured']} value={status} onChange={setStatus} />
-      </div>
-      {visible.length ? <div className={styles.grid}>
-        {visible.map(provider => {
-          const Icon = providerIcons[provider.id]
-          const available = models.filter(model => model.providerId === provider.id && model.availability === 'Available').length
-          return (
-            <Card key={provider.id} className={styles.item}>
-              <div className={styles.itemTop}>
-                <span className={styles.tile}><Icon size={20} aria-hidden="true" /></span>
-                <Badge tone={provider.connection === 'Configured' ? 'green' : 'neutral'}>{provider.connection}</Badge>
-              </div>
-              <h2>{provider.name}</h2>
-              <p>{available} available {available === 1 ? 'model' : 'models'}</p>
-            </Card>
-          )
-        })}
-      </div> : <EmptyState description="Try another provider name or connection status." />}
-    </>
+    <Tabs label="OmniRoute views" tabs={[
+      {
+        label: 'API keys',
+        content: <OmniRouteKeys token={token} keys={keys.items} error={keys.error} reload={keys.reload} catalog={catalog} />,
+      },
+      {
+        label: 'Models',
+        content: catalog.items ? <ModelCatalog models={catalog.items} /> : (
+          <Card className={styles.notice}>
+            {catalog.error ? (
+              <><p role="alert">{catalog.error}</p><Button onClick={catalog.reload}>Retry catalog</Button></>
+            ) : <p role="status">Loading OmniRoute models…</p>}
+          </Card>
+        ),
+      },
+    ]} />
   )
 }
 
 export function AiDirectory() {
-  return <Tabs label="AI resource views" tabs={[
-    { label: 'Models', content: <Models /> },
-    { label: 'Providers', content: <Providers /> },
-  ]} />
+  const session = useAuthSession()
+  if (session) return <OmniRouteDirectory key={session.user.id} token={session.access_token} />
+
+  return (
+    <Card className={styles.notice}>
+      {session === undefined ? <p role="status">Checking your session…</p> : (
+        <>
+          <p>Sign in to manage your OmniRoute API keys.</p>
+          <Link className={styles.signIn} to={loginPath}><LogIn size={17} aria-hidden="true" /> Sign in</Link>
+        </>
+      )}
+    </Card>
+  )
 }

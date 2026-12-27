@@ -1,0 +1,126 @@
+.keyWorkspace, .dialogBody, .editor { display: grid; gap: var(--space-4); }
+.keyHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  background: linear-gradient(115deg, var(--sidebar), var(--surface) 65%);
+}
+.keyHeader h2 { font-size: 1.2rem; letter-spacing: -.025em; }
+.keyHeader p { margin-top: var(--space-1); color: var(--muted); }
+.keyHeader > button { margin-inline-start: auto; }
+.keyIcon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: var(--radius);
+  color: var(--primary-hover);
+  background: var(--primary-soft);
+}
+.primary:enabled { color: white; background: var(--primary); border-color: var(--primary); }
+.primary:enabled:hover { background: var(--primary-hover); }
+.danger:enabled { color: white; background: #a13e36; border-color: #a13e36; }
+.danger:enabled:hover { background: #83312b; }
+.notice, .toolbar, .pagination, .actions, .rowActions, .pickerToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.notice p, .muted, .pagination p, .pickerToolbar span, .modelOptions small { color: var(--muted); }
+.notice p[role='alert'], .error { color: #923830; }
+.signIn { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--primary-hover); font-weight: 650; text-decoration: underline; }
+.keyWorkspace .keyName { min-width: 12ch; max-width: 36ch; white-space: normal; overflow-wrap: anywhere; }
+.rowActions { flex-wrap: nowrap; gap: var(--space-2); }
+.rowActions button, .pagination button, .dialogHeader button { min-height: 36px; padding: var(--space-1) var(--space-2); }
+.toolbar { margin-bottom: var(--space-4); }
+.pagination { justify-content: space-between; margin-top: var(--space-3); font-size: .86rem; }
+.pagination > div { display: flex; gap: var(--space-2); }
+
+.dialog {
+  width: min(620px, calc(100% - 32px));
+  max-height: 90dvh;
+  padding: 0;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 64px rgb(32 39 30 / 20%);
+}
+.dialog::backdrop { background: rgb(32 39 30 / 45%); }
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.dialogHeader h2 { font-size: 1.13rem; }
+.dialogBody { padding: var(--space-5); overflow-wrap: anywhere; }
+.editor, .picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--space-3); }
+.fields label, .copyField label { display: grid; min-width: 0; gap: var(--space-1); font-weight: 650; }
+.fields input, .copyField input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: 400;
+}
+.picker legend { margin-bottom: var(--space-2); padding: 0; font-weight: 650; }
+.pickerToolbar { justify-content: space-between; font-size: .85rem; }
+.selectedModels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-height: 98px;
+  overflow: auto;
+  padding: var(--space-1);
+  margin-top: var(--space-2);
+  list-style: none;
+}
+.selectedModels li { min-width: 0; max-width: 100%; }
+.selectedModels button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  max-width: 100%;
+  border: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-size: .8rem;
+  text-align: left;
+}
+.selectedModels button:hover { background: var(--sidebar); }
+.modelOptions {
+  max-height: min(32dvh, 255px);
+  overflow: auto;
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.modelOptions label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.modelOptions label + label { border-top: 1px solid var(--border); }
+.modelOptions label, .modelOptions p { padding: var(--space-2) var(--space-3); }
+.modelOptions label:focus-within, .modelOptions label:hover { background: var(--sidebar); }
+.modelOptions input { accent-color: var(--primary); }
+.modelOptions small { max-width: 14ch; text-align: right; }
+.actions { justify-content: flex-end; }
+.copyField { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); align-items: end; }
+.copyField input { font-family: monospace; }
+.copyField small { grid-column: 1 / -1; color: var(--muted); }
+
+@media (max-width: 520px) {
+  .keyHeader > button { width: 100%; margin-inline-start: 0; }
+  .modelOptions label { grid-template-columns: auto minmax(0, 1fr); }
+  .modelOptions small { display: none; }
+}
