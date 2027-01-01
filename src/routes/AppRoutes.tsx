@@ -23,6 +23,10 @@ const KnowledgePage = lazy(() =>
   import('@/pages/KnowledgePage').then(module => ({ default: module.KnowledgePage })),
 )
 
+const AgentWorkspacePage = lazy(() =>
+  import('@/pages/AgentWorkspacePage').then(module => ({ default: module.AgentWorkspacePage })),
+)
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -36,6 +40,9 @@ export function AppRoutes() {
         <Route path={navigation.data.path} element={<DataPage />} />
         <Route path={`${navigation.knowledge.path}/:workspaceId?`} element={
           <Suspense fallback={<p role="status">Loading Knowledge…</p>}><KnowledgePage /></Suspense>
+        } />
+        <Route path={navigation.agentWorkspace.path} element={
+          <Suspense fallback={<p role="status">Loading Agent Workspace…</p>}><AgentWorkspacePage /></Suspense>
         } />
         <Route path={navigation.aiResources.path} element={<AiResourcesPage />} />
         <Route path={navigation.agentEcosystem.path} element={<AgentEcosystemPage />} />

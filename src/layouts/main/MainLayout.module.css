@@ -8,6 +8,19 @@
 .navLink { display: flex; align-items: center; gap: var(--space-3); min-height: 43px; padding: 0 var(--space-3); border-radius: var(--radius-sm); color: var(--muted); font-size: .88rem; font-weight: 560; transition: background var(--transition); }
 .navLink:hover { background: var(--primary-soft); color: var(--primary-hover); }
 .active { color: var(--primary-hover); background: #dfe9dc; font-weight: 700; }
+.featuredSection { padding-bottom: 13px; margin-bottom: 7px; border-bottom: 1px solid var(--border); }
+.featuredLink {
+  display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 7px 8px;
+  border: 1px solid #456652; border-radius: 11px; background: #2b4d3d; color: #fff;
+  font-size: .8rem; font-weight: 720; line-height: 1.2; transition: background var(--transition);
+}
+.featuredLink:hover { background: #203b2e; }
+.featuredIcon { display: grid; place-items: center; flex: none; width: 29px; height: 29px; border-radius: 7px; background: #466b53; color: #ecf5e8; }
+.featuredArrow { margin-left: auto; color: #d5e7d4; }
+.featuredActive { border-color: #85aa88; box-shadow: 0 0 0 2px #c9dfc8; }
+.featuredCompact { justify-content: center; min-height: 46px; padding: 4px; }
+.featuredMobile { min-height: 38px; padding: 3px 8px 3px 4px; white-space: nowrap; }
+.mobileActions { display: flex; align-items: center; gap: 5px; }
 .iconOnly .brandRow, .iconOnly .navLink { justify-content: center; padding-inline: 0; }
 .expandButton { display: inline-flex; align-items: center; gap: var(--space-3); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; font-size: 1.28rem; font-weight: 750; letter-spacing: -.045em; }
 .sidebarFooter { margin-top: auto; padding: var(--space-3); border-top: 1px solid var(--border); }
@@ -28,4 +41,8 @@
   .shell { display: block; }
   .sidebar { display: none; }
   .mobileHeader { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 62px; padding: var(--space-2) clamp(18px, 3.1vw, 44px); border-bottom: 1px solid var(--border); background: var(--sidebar); }
+}
+@media (max-width: 360px) {
+  .featuredMobile { padding: 3px; }
+  .featuredMobile > span:last-child { display: none; }
 }

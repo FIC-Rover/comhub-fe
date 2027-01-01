@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogIn, Menu, PanelLeftClose, X } from 'lucide-react'
+import { ArrowUpRight, LogIn, Menu, PanelLeftClose, X } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Brand, BrandMark } from '@/components/Brand'
 import { loginPath } from '@/constants/auth'
@@ -10,11 +10,30 @@ import { supabase } from '@/services/supabase'
 import styles from './MainLayout.module.css'
 
 const entries = Object.values(navigation)
+const featured = navigation.agentWorkspace
+const resourceEntries = entries.filter(entry => entry.path !== featured.path)
+
+function WorkspaceLink({ compact = false, mobile = false, onNavigate }: {
+  compact?: boolean; mobile?: boolean; onNavigate?: () => void
+}) {
+  return (
+    <NavLink to={featured.path} end aria-label={featured.label} title={compact ? featured.label : undefined}
+      onClick={onNavigate} className={({ isActive }) => [
+        styles.featuredLink, compact && styles.featuredCompact, mobile && styles.featuredMobile,
+        isActive && styles.featuredActive,
+      ].filter(Boolean).join(' ')}>
+      <span className={styles.featuredIcon}><featured.icon size={18} strokeWidth={1.8} aria-hidden="true" /></span>
+      {!compact && <span>{mobile ? 'AI Workspace' : featured.label}</span>}
+      {!compact && !mobile && <ArrowUpRight className={styles.featuredArrow} size={13} aria-hidden="true" />}
+    </NavLink>
+  )
+}
 
 function Navigation({ id, compact = false, onNavigate }: { id?: string; compact?: boolean; onNavigate?: () => void }) {
   return (
     <nav id={id} className={styles.nav} aria-label="Main navigation">
-      {entries.map(({ label, path, icon: Icon }) => (
+      <div className={styles.featuredSection}><WorkspaceLink compact={compact} onNavigate={onNavigate} /></div>
+      {resourceEntries.map(({ label, path, icon: Icon }) => (
         <NavLink key={path} to={path} end title={compact ? label : undefined} aria-label={label} onClick={onNavigate}
           className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}>
           <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
@@ -153,10 +172,13 @@ export function MainLayout() {
       <div className={styles.workspace}>
         <header className={styles.mobileHeader}>
           <Brand />
-          <button className={styles.iconButton} type="button" aria-label="Open navigation" aria-haspopup="dialog"
-            onClick={() => drawer.current?.showModal()}>
-            <Menu size={21} aria-hidden="true" />
-          </button>
+          <div className={styles.mobileActions}>
+            <WorkspaceLink mobile />
+            <button className={styles.iconButton} type="button" aria-label="Open navigation" aria-haspopup="dialog"
+              onClick={() => drawer.current?.showModal()}>
+              <Menu size={21} aria-hidden="true" />
+            </button>
+          </div>
         </header>
         <main id="main-content" tabIndex={-1} className={styles.content}><Outlet /></main>
       </div>
