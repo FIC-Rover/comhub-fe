@@ -1,9 +1,9 @@
+import type { KnowledgeAccess } from '@/services/knowledge'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { wikiHref } from './wikiLinks'
 import { Badge, Button, Card, EmptyState, Table } from '@/components/Ui'
 import collection from '@/components/Collection.module.css'
-import { loginPath } from '@/constants/auth'
-import { useAuthSession } from '@/features/auth/authContext'
 import { KnowledgeConfigurationError, listKnowledgeFiles, syncKnowledgeName, uploadKnowledgeFile } from '@/services/knowledge'
 import type { KnowledgePage } from '@/services/knowledge'
 import styles from './KnowledgeLibrary.module.css'
@@ -16,7 +16,7 @@ const statusLabels: Record<string, string> = {
   failed: 'Failed', cancelled: 'Cancelled', deleting: 'Deleting',
 }
 
-function KnowledgeFiles({ token }: { token: string }) {
+export function KnowledgeFiles({ access, onUploaded }: { access: KnowledgeAccess; onUploaded: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const upload = useRef<AbortController>(null)
   const [page, setPage] = useState(1)
@@ -34,13 +34,13 @@ function KnowledgeFiles({ token }: { token: string }) {
     let nameSyncAttempted = false
     async function load() {
       try {
-        const response = await listKnowledgeFiles(token, page, controller.signal)
+        const response = await listKnowledgeFiles(access, page, controller.signal)
         if (controller.signal.aborted) return
         setResult(response)
         if (response.nameNeedsSync && !nameSyncAttempted) {
           nameSyncAttempted = true
           try {
-            const { name } = await syncKnowledgeName(token, controller.signal)
+            const { name } = await syncKnowledgeName(access, controller.signal)
             if (controller.signal.aborted) return
             setResult({ ...response, name })
             setNameError('')
@@ -63,7 +63,7 @@ function KnowledgeFiles({ token }: { token: string }) {
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [page, revision, token])
+  }, [page, revision, access])
 
   useEffect(() => () => upload.current?.abort(), [])
 
@@ -85,7 +85,7 @@ function KnowledgeFiles({ token }: { token: string }) {
       try {
         if (file.size === 0) throw new Error('The file is empty.')
         if (file.size > 50 * 1024 * 1024) throw new Error('The upload limit is 50 MB per file.')
-        await uploadKnowledgeFile(token, file, controller.signal)
+        await uploadKnowledgeFile(access, file, controller.signal)
         if (!controller.signal.aborted) setBatch(current => [...current, { name: file.name, message: 'Uploaded' }])
       } catch (error) {
         if (controller.signal.aborted) return
@@ -100,6 +100,7 @@ function KnowledgeFiles({ token }: { token: string }) {
     upload.current = null
     setUploading(false)
     reload(1)
+    onUploaded()
   }
 
   return (
@@ -137,6 +138,7 @@ function KnowledgeFiles({ token }: { token: string }) {
                   <tr key={file.id}>
                     <td>{file.name || file.title}
                       {file.name && file.title && file.title !== file.name && <p className={styles.fileTitle}>{file.title}</p>}
+                      {file.status === 'completed' && <p><Link to={wikiHref({ source: file.id })}>View Wiki pages</Link></p>}
                     </td>
                     <td>{file.size > 0 ? size.format(file.size / 1024) : '—'}</td>
                     <td>{file.createdAt ? date.format(new Date(file.createdAt)) : '—'}</td>
@@ -155,10 +157,4 @@ function KnowledgeFiles({ token }: { token: string }) {
         )}
     </div>
   )
-}
-
-export function KnowledgeLibrary() {
-  const session = useAuthSession()
-  if (session) return <KnowledgeFiles key={session.user.id} token={session.access_token} />
-  return <Card>{session === undefined ? <p role="status">Checking your session…</p> : <Link to={loginPath}>Sign in to access Knowledge</Link>}</Card>
 }

@@ -10,7 +10,6 @@ import { ApplicationsPage } from '@/pages/ApplicationsPage'
 import { DataPage } from '@/pages/DataPage'
 import { InfrastructurePage } from '@/pages/InfrastructurePage'
 import { IntegrationServicesPage } from '@/pages/IntegrationServicesPage'
-import { KnowledgePage } from '@/pages/KnowledgePage'
 import { OrganizationPage } from '@/pages/OrganizationPage'
 import { AuthCallbackPage } from '@/pages/login/AuthCallbackPage'
 import { LoginPage } from '@/pages/login/LoginPage'
@@ -18,6 +17,10 @@ import { NotFoundPage } from '@/pages/not-found/NotFoundPage'
 
 const DashboardPage = lazy(() =>
   import('@/pages/DashboardPage').then(module => ({ default: module.DashboardPage })),
+)
+
+const KnowledgePage = lazy(() =>
+  import('@/pages/KnowledgePage').then(module => ({ default: module.KnowledgePage })),
 )
 
 export function AppRoutes() {
@@ -31,7 +34,9 @@ export function AppRoutes() {
         <Route path={navigation.organization.path} element={<OrganizationPage />} />
         <Route path={navigation.applications.path} element={<ApplicationsPage />} />
         <Route path={navigation.data.path} element={<DataPage />} />
-        <Route path={navigation.knowledge.path} element={<KnowledgePage />} />
+        <Route path={`${navigation.knowledge.path}/:workspaceId?`} element={
+          <Suspense fallback={<p role="status">Loading Knowledge…</p>}><KnowledgePage /></Suspense>
+        } />
         <Route path={navigation.aiResources.path} element={<AiResourcesPage />} />
         <Route path={navigation.agentEcosystem.path} element={<AgentEcosystemPage />} />
         <Route path={navigation.infrastructure.path} element={<InfrastructurePage />} />
