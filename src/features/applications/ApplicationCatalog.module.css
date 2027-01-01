@@ -1,0 +1,149 @@
+.catalog {
+  --panel-padding: clamp(16px, 2.1vw, 26px);
+  container-type: inline-size;
+}
+
+.overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--panel-padding);
+  border: 1px solid #d9e3d6;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(112deg, #e8efe5, #f0f4ec);
+}
+
+.overview h2 { font-size: clamp(1.35rem, 2.5vw, 1.8rem); letter-spacing: -.035em; }
+.overview p { max-width: 58ch; margin-top: var(--space-2); color: var(--muted); font-size: .92rem; }
+
+.stats { display: flex; flex: none; gap: clamp(10px, 2vw, 25px); }
+.stats div { display: flex; flex-direction: column-reverse; gap: var(--space-1); border-left: 1px solid #d0ddcd; padding-left: clamp(10px, 2vw, 25px); }
+.stats dt { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.stats dd { font-size: 1.65rem; font-weight: 750; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+
+.demoNotice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-inline: var(--space-1);
+  color: var(--muted);
+  font-size: .86rem;
+}
+.demoNotice svg { color: var(--primary-hover); }
+.demoNotice strong { color: var(--text); }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-block: var(--space-5) var(--space-4);
+}
+
+.resultCount, .owner { color: var(--muted); font-size: .85rem; }
+
+.serverGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.serverGrid li { min-width: 0; }
+
+.serverCard, .detail {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.serverCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-5);
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.serverCard:hover { border-color: #a4b9a0; background: #fcfdfb; }
+.cardHeader { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.cardHeader h3 { font-size: 1.13rem; letter-spacing: -.02em; }
+.serverCard p { flex: 1; color: var(--muted); font-size: .9rem; }
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.cardAction, .backLink { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary-hover); font-weight: 650; }
+.serverCard:hover .cardAction, .backLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.detailView { max-width: 920px; }
+.backLink { min-height: 40px; gap: var(--space-2); margin-bottom: var(--space-3); font-size: .9rem; }
+.detail { padding: var(--panel-padding); }
+.detail h2 { font-size: clamp(1.4rem, 2.8vw, 1.9rem); letter-spacing: -.035em; }
+.owner { margin-top: var(--space-1); }
+.serverDescription { margin-top: var(--space-3); color: var(--muted); font-size: .93rem; }
+
+.count { display: inline-grid; place-items: center; min-width: 24px; min-height: 23px; padding-inline: 5px; border-radius: 999px; background: var(--sidebar); color: var(--primary-hover); font-size: .77rem; font-weight: 650; }
+.connectionTitle, .toolsHeader, .toolsHeader h3 { display: flex; align-items: center; gap: var(--space-2); }
+
+.connection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-6);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #f8faf6;
+}
+
+.connectionCopy { flex: 1 1 156px; min-width: 0; }
+.connectionTitle { flex-wrap: wrap; }
+.connectionTitle h3 { font-size: .92rem; }
+.connectionCopy p, .toolHint { margin-top: var(--space-1); color: var(--muted); font-size: .85rem; }
+.connection .connectButton { color: #fff; border-color: var(--primary-hover); background: var(--primary-hover); }
+.connection .connectButton:enabled:hover { background: #354b38; }
+.connection .connectButton, .connection .disconnectButton { min-height: 36px; padding: 5px var(--space-3); font-size: .85rem; }
+
+.toolsHeader { justify-content: space-between; }
+.toolList { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.tool { min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.toolSummary { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); list-style: none; cursor: pointer; }
+.toolSummary::-webkit-details-marker { display: none; }
+.toolSummary:hover, .tool[open] .toolSummary { background: #f8faf6; }
+.toolCopy { display: grid; flex: 1; min-width: 0; gap: var(--space-1); }
+.toolCopy code { color: var(--text); font-size: .88rem; font-weight: 650; overflow-wrap: anywhere; }
+.toolCopy span { color: var(--muted); font-size: .85rem; }
+.toolIcon { display: inline-grid; flex: none; place-items: center; border-radius: var(--radius-sm); width: 32px; height: 32px; background: var(--sidebar); color: var(--primary-hover); }
+.toolChevron { color: var(--muted); transition: transform var(--transition); }
+.tool[open] .toolChevron { transform: rotate(90deg); }
+
+.examples { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-top: 1px solid var(--border); }
+.examples h4 { margin: 0 0 var(--space-2); font-size: .83rem; }
+.examples pre { margin: 0; padding: var(--space-3); background: var(--background); border-radius: var(--radius-sm); font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@container (max-width: 600px) {
+  .overview { flex-direction: column; align-items: stretch; gap: var(--space-4); }
+  .stats { border-top: 1px solid #d0ddcd; padding-top: var(--space-4); }
+  .stats div:first-child { border-left: 0; padding-left: 0; }
+}
+
+@container (max-width: 420px) {
+  .examples { grid-template-columns: minmax(0, 1fr); }
+}

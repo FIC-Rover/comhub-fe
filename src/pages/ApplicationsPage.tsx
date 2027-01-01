@@ -5,7 +5,7 @@ import { ApplicationCatalog } from '@/features/applications/ApplicationCatalog'
 export function ApplicationsPage() {
   return (
     <>
-      <PageHeader title={navigation.applications.label} description="Explore internal tools and the capabilities they make available." />
+      <PageHeader title={navigation.applications.label} description="Browse and connect to the MCP servers that expose tools from your internal systems." />
       <ApplicationCatalog />
     </>
   )

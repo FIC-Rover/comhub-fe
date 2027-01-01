@@ -1,4 +1,5 @@
 import { navigation } from '@/constants/navigation'
+import { mcpServers } from '@/features/applications/mock'
 
 interface ResourceSummary {
   label: string
@@ -10,7 +11,7 @@ interface ResourceSummary {
 }
 
 export const resourceSummary: ResourceSummary[] = [
-  { label: 'Applications', count: 6, path: navigation.applications.path, icon: navigation.applications.icon, color: '#58705b', detail: 'Internal enterprise tools' },
+  { label: 'Applications', count: mcpServers.length, path: navigation.applications.path, icon: navigation.applications.icon, color: '#58705b', detail: 'Internal MCP servers' },
   { label: 'Knowledge bases', count: 4, path: navigation.knowledge.path, icon: navigation.knowledge.icon, color: '#829b78', detail: 'Across four categories' },
   { label: 'AI models', count: 5, path: navigation.aiResources.path, icon: navigation.aiResources.icon, color: '#b8795a', detail: 'Across three providers' },
   { label: 'Registered agents', count: 4, path: navigation.agentEcosystem.path, icon: navigation.agentEcosystem.icon, color: '#c4a66a', detail: 'Listed in the sample catalog' },
